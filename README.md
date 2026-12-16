@@ -12,11 +12,11 @@ with Oracle. Provided as is, with no guarantee of accuracy.
 | 1 | Browser | `GET /api/config` returns the Turnstile site key (from env var). |
 | 2 | Browser | Turnstile widget renders (explicit mode, action `latency-test`). |
 | 3 | Pages Function | `POST /api/verify` validates the token with Siteverify (secret key, visitor IP, idempotency key). For real keys it also checks hostname and action. On success it returns the region list and the visitor's IP/ISP/approximate coordinates from `request.cf`. |
-| 4 | Browser | Default scope: **North America only** (all US, Canada and Mexico regions; checkbox on by default). With it unchecked: the 10 nearest selected regions + the 5 nearest other regions by distance (all regions if location is unknown or "Test all regions worldwide" is checked). Regions are tested nearest-first. Step 1: every region gets 1 warm-up request (DNS + TCP + TLS, not counted) and 4 timed HTTPS GETs to `https://objectstorage.<region>.oraclecloud.com/`. |
+| 4 | Browser | Default scope: the **5 selected regions nearest to the visitor** (all selected regions if location is unknown). "Advanced: choose regions" offers per-region and per-area checkboxes (North America, South America, Europe, Middle East & Africa, Asia Pacific) with Recommended / Select all / Select none. Regions are tested nearest-first. Step 1: every region gets 1 warm-up request (DNS + TCP + TLS, not counted) and 4 timed HTTPS GETs to `https://objectstorage.<region>.oraclecloud.com/`. |
 | 5 | Browser | Step 2: contenders (within 10 ms or 15% of the leader of each group, max 5 per group) keep sampling until their best time stops improving (min 12, max 30 samples). |
 | 6 | Browser | Two tables (selected / other), each ranked by best time. Copy or CSV export. |
 
-Typical run time: ~30 s default, ~80 s with all 44 regions.
+Typical run time: ~10 s default, ~80 s with all 44 regions.
 
 ### Metrics
 
@@ -132,7 +132,7 @@ The test keys always pass and show a "For testing only" banner on the widget. Ne
 ## Edit points
 
 - Region list and selected set: `lib/regions.js` (move a region between `OTHER_REGIONS` and `SELECTED`)
-- Default scope (`NEAREST_SELECTED`, `NEAREST_OTHER`), sampling and indicator thresholds: constants at the top of `public/app.js`
+- Default scope (`RECOMMENDED_COUNT`), area order (`AREA_ORDER`), sampling and indicator thresholds: constants at the top of `public/app.js`
 - Wording: `public/index.html`
 - Color thresholds (green < 50 ms, amber < 120 ms): `latencyClass()` in `public/app.js`
 

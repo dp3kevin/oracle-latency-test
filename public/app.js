@@ -21,10 +21,10 @@ const CONTENDER_PCT = 0.15;        // ...or within this fraction of the leader, 
 const MAX_CONTENDERS_PER_GROUP = 5;
 const STEP1_PROGRESS_SHARE = 0.7;  // progress bar share for step 1
 
-// Default scope: nearest regions by distance in each group. Distance reliably predicts the top
-// candidates; far regions add run time without changing the answer. "Test all regions" overrides.
-const NEAREST_SELECTED = 10;
-const NEAREST_OTHER = 5;
+// Default scope: the regions nearest to the visitor. Distance reliably predicts the top candidates;
+// far regions add run time without changing the answer. The Advanced picker overrides it.
+const RECOMMENDED_COUNT = 5;   // nearest regions from the selected set, pre-chosen by default
+const AREA_ORDER = ['North America', 'South America', 'Europe', 'Middle East & Africa', 'Asia Pacific'];
 
 // Physics: light in optical fiber travels about 204 km per millisecond (refractive index ~1.47).
 const FIBER_KM_PER_MS = 204;
@@ -43,7 +43,9 @@ const state = {
   regions: null,   // set after successful verification
   client: null,
   loc: null,       // { lat, lon, source: 'ip' | 'browser', label }
-  scope: null,     // 'north-america' | 'nearest' | 'all' | 'all (location unknown)'
+  chosen: new Set(),   // region ids to test
+  customized: false,   // true once the visitor changes the picker
+  scope: null,         // 'recommended' | 'custom'
   results: [],
   running: false,
 };
@@ -105,6 +107,8 @@ async function onTurnstileToken(token) {
       state.loc = { lat: state.client.lat, lon: state.client.lon, source: 'ip', label: place || 'estimated from IP' };
     }
     updateLocationUi();
+    buildPicker();
+    applyRecommendation();
 
     setStatus('verify-status', 'Verified. You can start the test.', 'ok');
     $('btn-run').disabled = false;
@@ -139,6 +143,7 @@ function requestPreciseLocation() {
       // Stays in the browser: used only for local distance math, never sent to the server.
       state.loc = { lat: latitude, lon: longitude, source: 'browser', label: `accuracy about ${Math.round(accuracy)} m` };
       updateLocationUi();
+      if (!state.customized) applyRecommendation();
       if (state.results.length) {
         state.results.forEach(applyDistance);
         renderResults();
@@ -262,22 +267,127 @@ function summarize(acc) {
   });
 }
 
-// Regions to test, nearest first. North America only: every NA region (US, Canada, Mexico).
-// Otherwise: nearest per group, or everything with "test all" / without a known location.
-function selectRegions(northAmerica, includeOther, testAll) {
-  if (northAmerica) {
-    const na = state.regions.filter((r) => r.northAmerica && (includeOther || r.selected));
-    if (!state.loc) return na;
-    return na.map((r) => ({ r, km: distanceKmTo(r) })).sort((a, b) => a.km - b.km).map((x) => x.r);
+// Chosen regions, nearest first when location is known.
+function selectRegions() {
+  const list = state.regions.filter((r) => state.chosen.has(r.region));
+  if (!state.loc) return list;
+  return list.map((r) => ({ r, km: distanceKmTo(r) })).sort((a, b) => a.km - b.km).map((x) => x.r);
+}
+
+// The RECOMMENDED_COUNT selected-set regions nearest to the visitor; all selected-set
+// regions when the location is unknown.
+function recommendedIds() {
+  const pool = state.regions.filter((r) => r.selected);
+  if (!state.loc) return pool.map((r) => r.region);
+  return pool
+    .map((r) => ({ id: r.region, km: distanceKmTo(r) }))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, RECOMMENDED_COUNT)
+    .map((x) => x.id);
+}
+
+function applyRecommendation() {
+  state.chosen = new Set(recommendedIds());
+  state.customized = false;
+  syncPicker();
+}
+
+// ---------------------------------------------------------------------------
+// Region picker (Advanced)
+// ---------------------------------------------------------------------------
+
+function buildPicker() {
+  const picker = $('picker');
+  picker.replaceChildren();
+  for (const area of AREA_ORDER) {
+    const regions = state.regions.filter((r) => r.area === area);
+    if (!regions.length) continue;
+    // Selected-set regions first, then others, each alphabetically by location
+    regions.sort((a, b) => (b.selected - a.selected) || a.location.localeCompare(b.location));
+
+    const fs = document.createElement('fieldset');
+    fs.className = 'area';
+    const legend = document.createElement('legend');
+    const areaLabel = document.createElement('label');
+    const areaBox = document.createElement('input');
+    areaBox.type = 'checkbox';
+    areaBox.dataset.area = area;
+    areaBox.addEventListener('change', () => {
+      regions.forEach((r) => (areaBox.checked ? state.chosen.add(r.region) : state.chosen.delete(r.region)));
+      state.customized = true;
+      syncPicker();
+    });
+    areaLabel.append(areaBox, document.createTextNode(` ${area} (${regions.length})`));
+    legend.appendChild(areaLabel);
+    fs.appendChild(legend);
+
+    for (const r of regions) {
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.dataset.region = r.region;
+      box.addEventListener('change', () => {
+        box.checked ? state.chosen.add(r.region) : state.chosen.delete(r.region);
+        state.customized = true;
+        syncPicker();
+      });
+      label.append(box, document.createTextNode(` ${r.location}`));
+      if (!r.selected) {
+        const tag = document.createElement('span');
+        tag.className = 'tag-other';
+        tag.textContent = 'other';
+        label.appendChild(tag);
+      }
+      label.title = r.region;
+      fs.appendChild(label);
+    }
+    picker.appendChild(fs);
   }
-  const pool = state.regions.filter((r) => includeOther || r.selected);
-  if (!state.loc) return pool;
-  const byDistance = pool.map((r) => ({ r, km: distanceKmTo(r) })).sort((a, b) => a.km - b.km).map((x) => x.r);
-  if (testAll) return byDistance;
-  const sup = byDistance.filter((r) => r.selected).slice(0, NEAREST_SELECTED);
-  const uns = byDistance.filter((r) => !r.selected).slice(0, NEAREST_OTHER);
-  const keep = new Set([...sup, ...uns]);
-  return byDistance.filter((r) => keep.has(r));
+}
+
+// Reflects state.chosen in every checkbox, area tri-state, count, recommendation text and button.
+function syncPicker() {
+  document.querySelectorAll('#picker input[data-region]').forEach((b) => { b.checked = state.chosen.has(b.dataset.region); });
+  document.querySelectorAll('#picker input[data-area]').forEach((b) => {
+    const ids = state.regions.filter((r) => r.area === b.dataset.area).map((r) => r.region);
+    const n = ids.filter((id) => state.chosen.has(id)).length;
+    b.checked = n === ids.length;
+    b.indeterminate = n > 0 && n < ids.length;
+  });
+  $('pick-count').textContent = String(state.chosen.size);
+  renderRecommendation();
+  if (!state.running) $('btn-run').disabled = state.chosen.size === 0 || !state.regions;
+}
+
+function renderRecommendation() {
+  const el = $('recommend');
+  if (!state.regions) return;
+  if (state.chosen.size === 0) {
+    el.textContent = 'No regions chosen. Open "Advanced: choose regions" to pick some.';
+    return;
+  }
+  const names = selectRegions().map((r) => r.location);
+  if (!state.customized) {
+    el.textContent = state.loc
+      ? `Recommended for your location: ${names.join('; ')}.`
+      : `Your location is unknown, so all ${names.length} selected regions will be tested.`;
+  } else {
+    el.textContent = names.length <= 6
+      ? `Testing your chosen regions: ${names.join('; ')}.`
+      : `Testing ${names.length} chosen regions, nearest first.`;
+  }
+}
+
+function pickAll() {
+  state.chosen = new Set(state.regions.map((r) => r.region));
+  state.customized = true;
+  syncPicker();
+}
+
+function pickNone() {
+  state.chosen = new Set();
+  state.customized = true;
+  syncPicker();
 }
 
 // Regions near the top of each group (selected / other) after step 1.
@@ -300,11 +410,9 @@ async function runTest() {
   state.running = true;
   state.results = [];
 
-  const northAmerica = $('north-america').checked;
-  const testAll = $('test-all').checked;
-  const targets = selectRegions(northAmerica, $('include-other').checked, testAll);
-  state.scope = northAmerica ? 'north-america' : !state.loc ? 'all (location unknown)' : testAll ? 'all' : 'nearest';
-  state.includeOther = $('include-other').checked;
+  const targets = selectRegions();
+  if (!targets.length) { state.running = false; return; }
+  state.scope = state.customized ? 'custom' : 'recommended';
   const accs = targets.map(newAccumulator);
   setControlsDisabled(true);
   $('step-results').hidden = true;
@@ -336,17 +444,8 @@ async function runTest() {
 }
 
 function setControlsDisabled(disabled) {
-  $('btn-run').disabled = disabled;
-  $('north-america').disabled = disabled;
-  $('include-other').disabled = disabled;
-  syncScopeControls(disabled);
-}
-
-// "Test all regions worldwide" only applies when "North America only" is off.
-function syncScopeControls(forceDisabled = false) {
-  const na = $('north-america').checked;
-  $('test-all').disabled = forceDisabled || na;
-  if (na) $('test-all').checked = false;
+  $('btn-run').disabled = disabled || state.chosen.size === 0;
+  document.querySelectorAll('#picker input, .picker-tools button').forEach((el) => { el.disabled = disabled; });
 }
 
 // ---------------------------------------------------------------------------
@@ -492,14 +591,11 @@ function renderSummary(selected, other) {
     add(`Faster region outside the selected set: ${bestOth.location} (${bestOth.region})${gain}.`, 'flag');
   }
 
-  if (state.scope === 'north-america') {
-    add('Tested North American regions only (US, Canada and Mexico). Uncheck "North America only" to compare regions worldwide.', 'note');
-    if (state.includeOther && !other.length) {
-      add('Every Oracle Cloud region in North America is in the selected set; the other regions are all outside North America.', 'note');
-    }
-  }
-  if (state.scope === 'nearest') {
-    add(`Tested the ${NEAREST_SELECTED} nearest selected regions and the ${NEAREST_OTHER} nearest other regions. Select "Test all regions worldwide" to include the rest.`, 'note');
+  const tested = selected.length + other.length;
+  if (state.scope === 'recommended' && state.loc) {
+    add(`Tested the ${tested} selected regions nearest to you. Open "Advanced: choose regions" to test more regions or a whole area.`, 'note');
+  } else {
+    add(`Tested ${tested} region${tested === 1 ? '' : 's'}.`, 'note');
   }
   if (state.loc && state.loc.source === 'ip') {
     add('Distances use a location estimated from your IP address. If you use a VPN, they reflect the VPN location. Use "Use my precise location" for exact distances.', 'note');
@@ -559,7 +655,7 @@ function contextLines() {
     c.isp ? `ISP: ${c.isp}${c.asn ? ` (AS${c.asn})` : ''}` : null,
     place ? `IP location: ${place}` : null,
     state.loc ? `Distance based on: ${state.loc.source === 'browser' ? 'precise browser location' : 'IP-based location'}` : null,
-    state.scope ? `Regions tested: ${state.scope}` : null,
+    state.scope ? `Regions tested: ${state.scope === 'recommended' ? 'recommended for location' : 'chosen manually'} (${state.results.length})` : null,
     `Browser: ${navigator.userAgent}`,
   ].filter(Boolean);
 }
@@ -656,8 +752,9 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 // ---------------------------------------------------------------------------
 
 $('btn-run').addEventListener('click', runTest);
-$('north-america').addEventListener('change', () => syncScopeControls());
-syncScopeControls();
+$('pick-reco').addEventListener('click', applyRecommendation);
+$('pick-all').addEventListener('click', pickAll);
+$('pick-none').addEventListener('click', pickNone);
 $('btn-locate').addEventListener('click', requestPreciseLocation);
 $('btn-copy').addEventListener('click', copyResults);
 $('btn-csv').addEventListener('click', downloadCsv);

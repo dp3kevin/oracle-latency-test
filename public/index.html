@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Network Latency Test</title>
+  <title>Oracle Cloud Latency Test</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <main class="wrap">
     <header>
-      <h1>Network Latency Test</h1>
+      <h1>Oracle Cloud Latency Test</h1>
       <p class="lede">
         This test measures how quickly your network reaches selected Oracle Cloud Infrastructure
         (OCI) datacenters, with the option to compare other OCI regions. It runs entirely in your
@@ -37,21 +37,23 @@
         <button id="btn-locate" type="button" class="link" disabled>Use my precise location</button>
       </div>
 
+      <p class="recommend" id="recommend">Regions to test: available after verification.</p>
+
       <div class="actions">
         <button id="btn-run" type="button" disabled>Start test</button>
-        <label class="field check">
-          <input type="checkbox" id="north-america" checked>
-          North America only
-        </label>
-        <label class="field check">
-          <input type="checkbox" id="include-other" checked>
-          Include other Oracle Cloud regions for comparison
-        </label>
-        <label class="field check">
-          <input type="checkbox" id="test-all">
-          Test all regions worldwide (slower)
-        </label>
       </div>
+
+      <details class="advanced" id="advanced">
+        <summary>Advanced: choose regions (<span id="pick-count">0</span> chosen)</summary>
+        <div class="picker-tools">
+          <button type="button" class="link" id="pick-reco">Recommended</button>
+          <button type="button" class="link" id="pick-all">Select all</button>
+          <button type="button" class="link" id="pick-none">Select none</button>
+        </div>
+        <div id="picker" class="picker"></div>
+        <p class="hint">Regions marked "other" are outside the selected set and appear in a separate results table.</p>
+      </details>
+
       <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
       <p class="status" id="run-status" role="status" aria-live="polite"></p>
     </section>
@@ -77,9 +79,9 @@
         about one network round trip plus a few milliseconds of server response time.
       </p>
       <p>
-        By default it tests the North American regions (US, Canada and Mexico). Uncheck
-        "North America only" to test the regions nearest to you anywhere in the world, or
-        select "Test all regions worldwide" to include every region. The test runs in two steps: a quick check of each region, then extra measurements on
+        By default it tests the five selected regions nearest to your location. Open
+        "Advanced: choose regions" to pick any combination of regions, a whole area such as
+        Europe or North America, or every region. The test runs in two steps: a quick check of each region, then extra measurements on
         the closest regions until their results stop changing, so accuracy goes where it matters.
         Regions are ranked by their best (lowest) time, the steadiest measure of network
         distance; the median shows typical performance, and jitter shows how much consecutive
