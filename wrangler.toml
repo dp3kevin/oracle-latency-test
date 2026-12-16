@@ -1,0 +1,11 @@
+# Cloudflare Pages project configuration (source of truth for the settings below;
+# the dashboard shows them read-only).
+name = "oracle-latency-test"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+
+# Public Turnstile site key (hostname oracle-latency-test.pages.dev).
+# Site keys are public by design. The SECRET key is NOT stored here: it is set as an
+# encrypted Pages secret named TURNSTILE_SECRET_KEY.
+[vars]
+TURNSTILE_SITE_KEY = "0x4AAAAAAGzCgk8THIajOLX0"

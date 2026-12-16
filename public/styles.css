@@ -1,0 +1,131 @@
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1c2430;
+  --muted: #5b6676;
+  --border: #dfe3e8;
+  --accent: #1f5fbf;
+  --accent-hover: #184c99;
+  --good: #1d7a46;
+  --warn: #a15c00;
+  --bad: #b42318;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161c;
+    --card: #1a2029;
+    --text: #e6e9ee;
+    --muted: #9aa5b4;
+    --border: #2c3440;
+    --accent: #5b9bff;
+    --accent-hover: #7cb0ff;
+    --good: #4cc38a;
+    --warn: #f0a63a;
+    --bad: #ff6b5e;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+h1 { margin: 0 0 8px; font-size: 1.75rem; }
+h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.lede { margin: 0 0 24px; color: var(--muted); max-width: 680px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.hint, .status { color: var(--muted); font-size: 0.92rem; margin: 8px 0 0; }
+.status.ok { color: var(--good); }
+.status.err { color: var(--bad); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+
+button {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--accent-hover); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+
+select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+
+.progress { height: 6px; background: var(--border); border-radius: 3px; margin-top: 16px; overflow: hidden; }
+.bar { height: 100%; width: 0; background: var(--accent); transition: width 0.2s ease; }
+
+.summary { font-weight: 600; margin: 0 0 12px; }
+
+.client { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 16px; font-size: 0.92rem; }
+.client dt { color: var(--muted); }
+.client dd { margin: 0; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.best td { font-weight: 600; }
+.lat-good { color: var(--good); }
+.lat-warn { color: var(--warn); }
+.lat-bad { color: var(--bad); }
+.tag-ok { color: var(--good); }
+.tag-warn { color: var(--warn); }
+
+.about summary { cursor: pointer; font-weight: 600; }
+.about p { color: var(--muted); font-size: 0.92rem; }
+
+footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 24px; }
+
+/* Location line, fields, sections */
+.location { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 12px; font-size: 0.92rem; color: var(--muted); }
+.field { color: var(--muted); font-size: 0.92rem; display: flex; gap: 8px; align-items: center; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; text-decoration: underline; }
+button.link:hover:not(:disabled) { background: none; color: var(--accent-hover); }
+
+ul.summary { margin: 0 0 16px; padding-left: 20px; }
+ul.summary li { margin-bottom: 4px; }
+ul.summary li.lead { font-weight: 600; }
+ul.summary li.note { color: var(--muted); font-size: 0.9rem; }
+ul.summary li.flag { color: var(--warn); }
+
+.region-group { margin-top: 20px; }
+.region-group h3 { font-size: 1rem; margin: 0 0 4px; }
+.region-group .group-note { color: var(--muted); font-size: 0.9rem; margin: 0 0 8px; }
+.region-group.other h3 { color: var(--muted); }
+
+td.muted { color: var(--muted); }
+.field.check { cursor: pointer; }
+.field.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+.disclaimer { color: var(--muted); font-size: 0.82rem; margin-top: 24px; }
+.disclaimer p { margin: 0 0 8px; }
+footer a { color: var(--muted); }
+footer a:hover { color: var(--accent); }

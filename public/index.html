@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Network Latency Test</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Network Latency Test</h1>
+      <p class="lede">
+        This test measures how quickly your network reaches selected Oracle Cloud Infrastructure
+        (OCI) datacenters, with the option to compare other OCI regions. It runs entirely in your
+        browser and usually takes under a minute.
+      </p>
+    </header>
+
+    <section class="card" id="step-verify">
+      <h2>1. Confirm you're human</h2>
+      <div id="turnstile"></div>
+      <p class="status" id="verify-status" role="status" aria-live="polite">Loading verification...</p>
+    </section>
+
+    <section class="card" id="step-run">
+      <h2>2. Run the test</h2>
+      <p class="hint">
+        For accurate results, pause large downloads or video calls and, if you use a VPN,
+        run the test both with it on and off.
+      </p>
+
+      <div class="location">
+        <span id="loc-text">Your location: available after verification.</span>
+        <button id="btn-locate" type="button" class="link" disabled>Use my precise location</button>
+      </div>
+
+      <div class="actions">
+        <button id="btn-run" type="button" disabled>Start test</button>
+        <label class="field check">
+          <input type="checkbox" id="north-america" checked>
+          North America only
+        </label>
+        <label class="field check">
+          <input type="checkbox" id="include-other" checked>
+          Include other Oracle Cloud regions for comparison
+        </label>
+        <label class="field check">
+          <input type="checkbox" id="test-all">
+          Test all regions worldwide (slower)
+        </label>
+      </div>
+      <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+      <p class="status" id="run-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" id="step-results" hidden>
+      <h2>3. Results</h2>
+      <ul class="summary" id="summary"></ul>
+      <dl class="client" id="client"></dl>
+      <div id="tables"></div>
+      <div class="actions">
+        <button id="btn-copy" type="button">Copy results</button>
+        <button id="btn-csv" type="button" class="secondary">Download CSV</button>
+      </div>
+      <p class="hint">Use "Copy results" or "Download CSV" to save or share your results.</p>
+    </section>
+
+    <details class="card about">
+      <summary>How this test works</summary>
+      <p>
+        Your browser sends small HTTPS requests to a public endpoint in each region and times
+        how long each takes to answer. The first request to each region opens the connection
+        and is not counted; the timed requests reuse that connection, so each one reflects
+        about one network round trip plus a few milliseconds of server response time.
+      </p>
+      <p>
+        By default it tests the North American regions (US, Canada and Mexico). Uncheck
+        "North America only" to test the regions nearest to you anywhere in the world, or
+        select "Test all regions worldwide" to include every region. The test runs in two steps: a quick check of each region, then extra measurements on
+        the closest regions until their results stop changing, so accuracy goes where it matters.
+        Regions are ranked by their best (lowest) time, the steadiest measure of network
+        distance; the median shows typical performance, and jitter shows how much consecutive
+        measurements vary (lower is steadier, which matters most for calls and video). "Served from" shows the datacenter
+        code reported by the endpoint, confirming the answer came from the expected region.
+      </p>
+      <p>
+        "Min possible" is the fastest a round trip could be over a straight fiber path to the
+        region's metro area (light in fiber covers about 200 km per millisecond). Real routes
+        are longer, so measured times are always higher. A large gap on a nearby region can
+        indicate that your internet provider routes traffic indirectly.
+      </p>
+      <p>
+        Your location is estimated from your IP address unless you choose "Use my precise
+        location". Precise location stays in your browser and is never sent to our server.
+        Browsers cannot send ping (ICMP) traffic, so figures may run slightly higher than a
+        ping from the same computer.
+      </p>
+    </details>
+
+    <section class="disclaimer">
+      <p>
+        This tool is provided free to the community, as is, without warranty of any kind. We cannot
+        guarantee the accuracy of its results, which depend on your network, browser and device at
+        the time of testing.
+      </p>
+      <p>
+        Oracle, Oracle Cloud and OCI are trademarks of Oracle Corporation. This tool is independent
+        and is not affiliated with, sponsored by or endorsed by Oracle.
+      </p>
+    </section>
+
+    <footer>
+      Created by <a href="https://dp3tech.com" target="_blank" rel="noopener">DP3 Technologies, Inc.</a>
+      Open source under the
+      <a href="https://github.com/dp3kevin/oracle-latency-test" target="_blank" rel="noopener">MIT License</a>.
+    </footer>
+  </main>
+</body>
+</html>
